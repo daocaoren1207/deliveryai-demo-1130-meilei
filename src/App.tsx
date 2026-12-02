@@ -9,6 +9,7 @@ import { CheckoutView } from '@/components/CheckoutView'
 import { DemoConsole } from '@/components/DemoConsole'
 import { MenuView } from '@/components/MenuView'
 import { OrderView } from '@/components/OrderView'
+import { PackageView } from '@/components/PackageView'
 import { ServiceSheet } from '@/components/ServiceSheet'
 import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,8 @@ import { useTheme } from '@/hooks/useTheme'
 import { initialViewFromHash, useViewRoute } from '@/hooks/useViewRoute'
 import { orderReducer, initialState } from '@/state/orderReducer'
 import { products } from '@/data/menu'
+import { double11Package } from '@/data/package'
+import { generateRedemptionCode } from '@/lib/packageCode'
 import { money } from '@/lib/utils'
 import type { AppState, ViewName } from '@/types'
 
@@ -91,6 +94,14 @@ export default function App() {
     toggleTheme()
     dispatch({ type: 'SET_MESSAGE', message: theme === 'dark' ? t('message.theme_light') : t('message.theme_dark') })
   }
+  // 套餐购买为同步内存态变更：码只在事件处理器生成一次并写入状态，渲染/reducer 不再重新生成
+  const purchasePackage = () => {
+    if (!state.table || state.packagePurchase) return
+    dispatch({
+      type: 'PURCHASE_PACKAGE',
+      purchase: { packageId: double11Package.id, table: state.table, code: generateRedemptionCode(), purchasedAt: Date.now() },
+    })
+  }
 
   if (state.view === 'home' || !state.table) {
     return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} />
@@ -120,7 +131,7 @@ export default function App() {
       {state.view === 'menu' && (
         <main className="mx-auto grid max-w-7xl gap-6 px-4 py-5 pb-28 lg:grid-cols-3 lg:px-6 lg:py-7 lg:pb-8">
           <div className="lg:col-span-2">
-            <MenuView diners={state.diners} soldOut={state.soldOut} onAdd={(item) => dispatch({ type: 'ADD_CART', item })} />
+            <MenuView diners={state.diners} soldOut={state.soldOut} onAdd={(item) => dispatch({ type: 'ADD_CART', item })} onViewPackage={() => changeView('package')} />
           </div>
           <aside className="hidden lg:block">
             <div className="sticky top-28">
@@ -134,10 +145,15 @@ export default function App() {
         </main>
       )}
 
+      {state.view === 'package' && (
+        <PackageView purchase={state.packagePurchase} onBack={() => changeView('menu')} onPurchase={purchasePackage} />
+      )}
+
       {state.view === 'order' && (
         <OrderView
           items={state.orderItems}
           stage={state.orderStage}
+          purchase={state.packagePurchase}
           onAddMore={() => changeView('menu')}
           onCancel={(uid) => dispatch({ type: 'REQUEST_CANCEL', uid })}
           onCheckout={() => changeView('checkout')}

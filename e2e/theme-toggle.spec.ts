@@ -7,11 +7,20 @@ const BRAND_BG = 'rgb(201, 47, 33)' // chili-600 #c92f21
 const AMBER_BG = 'rgb(245, 184, 63)' // amber-400 #f5b83f
 const THEME_BUTTON_NAME = /切换为深色模式|切换为浅色模式|Switch to dark mode|Switch to light mode/
 
+/** 关闭点餐页自动弹出的双11套餐推销弹窗，避免模态遮罩拦截后续点击。 */
+async function dismissPromo(page: Page) {
+  const promo = page.getByRole('dialog', { name: /双11限时套餐|Double 11/ })
+  await expect(promo).toBeVisible()
+  await promo.getByRole('button', { name: /关闭|Close/ }).click()
+  await expect(promo).not.toBeVisible()
+}
+
 /** 从首页绑定 A08 桌台并进入点餐视图（menu），顶部栏此时可见。 */
 async function enterMenu(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /A08/ }).first().click() // home → welcome
   await page.getByRole('button', { name: /进入点餐|Enter/ }).click() // welcome → menu
+  await dismissPromo(page)
 }
 
 function themeButton(page: Page) {
@@ -134,6 +143,7 @@ test.describe('黑暗模式 - 全局深色主题 E2E 验收', () => {
     const reloaded = await readThemeState(page)
     expect(reloaded.className).toContain('dark')
     expect(reloaded.bodyBg).toBe(DARK_BG)
+    await dismissPromo(page) // 刷新后点餐页重新挂载并弹出推销弹窗
     await themeButton(page).click()
     await expect.poll(() => page.evaluate(() => localStorage.getItem('color-theme'))).toBe('light')
   })
@@ -214,6 +224,7 @@ test.describe('黑暗模式 - 全局深色主题 E2E 验收', () => {
     await expect(page.getByRole('button', { name: /进入点餐|Enter/ })).toBeVisible()
     await expect(themeButton(page)).toHaveCount(0)
     await page.getByRole('button', { name: /进入点餐|Enter/ }).click() // menu
+    await dismissPromo(page)
     await expect(themeButton(page)).toHaveCount(1)
   })
 

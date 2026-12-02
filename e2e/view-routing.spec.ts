@@ -1,10 +1,19 @@
 import { test, expect, type Page } from '@playwright/test'
 
+/** 关闭点餐页自动弹出的双11套餐推销弹窗，避免模态遮罩拦截后续点击。 */
+async function dismissPromo(page: Page) {
+  const promo = page.getByRole('dialog', { name: /双11限时套餐|Double 11/ })
+  await expect(promo).toBeVisible()
+  await promo.getByRole('button', { name: /关闭|Close/ }).click()
+  await expect(promo).not.toBeVisible()
+}
+
 /** 从首页绑定 A08 桌台并进入点餐视图（menu）。 */
 async function enterMenu(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /A08/ }).first().click() // home → welcome
   await page.getByRole('button', { name: /进入点餐|Enter/ }).click() // welcome → menu
+  await dismissPromo(page)
 }
 
 test.describe('视图 URL 路由 - hash 模式', () => {
@@ -35,12 +44,14 @@ test.describe('视图 URL 路由 - hash 模式', () => {
     await expect(page).toHaveURL(/#\/order$/)
     await page.goBack()
     await expect(page).toHaveURL(/#\/menu$/)
+    await dismissPromo(page) // 返回点餐页会重新挂载并再次弹出推销弹窗
     await expect(page.getByRole('heading', { name: '鎏金番茄鸳鸯锅' })).toBeVisible()
   })
 
   test('ROUTE-005: 深链接直达 #/menu（自动绑定示例桌台）', async ({ page }) => {
     await page.goto('/#/menu')
     await expect(page).toHaveURL(/#\/menu$/)
+    await dismissPromo(page)
     await expect(page.getByRole('heading', { name: '鎏金番茄鸳鸯锅' })).toBeVisible()
   })
 

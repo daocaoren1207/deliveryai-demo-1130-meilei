@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Check, Flame, Plus, Search, Sparkles, Users } from 'lucide-react'
 import { categories, products } from '@/data/menu'
+import { double11Package, packageSavings } from '@/data/package'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { money, uid } from '@/lib/utils'
@@ -11,10 +12,13 @@ interface MenuViewProps {
   diners: string[]
   soldOut: string[]
   onAdd: (item: CartItem) => void
+  onViewPackage: () => void
 }
 
-export function MenuView({ diners, soldOut, onAdd }: MenuViewProps) {
+export function MenuView({ diners, soldOut, onAdd, onViewPackage }: MenuViewProps) {
   const { t } = useTranslation()
+  // 每次进入点餐页 MenuView 都会重新挂载，初始为 true 即满足“每次进入自动弹窗”
+  const [promoOpen, setPromoOpen] = useState(true)
   const [category, setCategory] = useState('menu.cat.recommend')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Product | null>(null)
@@ -48,6 +52,11 @@ export function MenuView({ diners, soldOut, onAdd }: MenuViewProps) {
     const matchSearch = productName.includes(search) || productDesc.includes(search)
     return matchCategory && matchSearch
   }), [category, search, t])
+
+  const viewPackage = () => {
+    setPromoOpen(false)
+    onViewPackage()
+  }
 
   const openSpec = (product: Product) => {
     setSelected(product)
@@ -126,6 +135,34 @@ export function MenuView({ diners, soldOut, onAdd }: MenuViewProps) {
               <Button className='flex-1' onClick={confirmSuperSpicy}>{t('menu.super_spicy_confirm')}</Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={promoOpen} onOpenChange={setPromoOpen}>
+        <DialogContent title={t('package.promo_title')}>
+          <div className="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-charcoal-900 to-charcoal-700 p-4 text-white">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-charcoal-900">{t('package.badge')}</span>
+              <span className="flex items-center gap-1 text-xs font-bold text-amber-400"><Flame size={13} />{t('package.selling_point')}</span>
+            </div>
+            <div className="mt-4 flex gap-4">
+              <img src={double11Package.image} alt={t('package.name')} className="h-24 w-24 shrink-0 rounded-xl object-cover" />
+              <div className="min-w-0">
+                <h3 className="text-lg font-extrabold">{t('package.name')}</h3>
+                <p className="mt-1 text-xs leading-5 text-rice-200">{t('package.desc')}</p>
+                <p className="mt-2 flex flex-wrap items-baseline gap-2">
+                  <strong className="text-2xl font-extrabold text-amber-400">{money(double11Package.price)}</strong>
+                  <span className="text-xs text-rice-300 line-through">{money(double11Package.originalPrice)}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-3 text-sm dark:bg-charcoal-800">
+            <span className="text-charcoal-500 dark:text-rice-300">{t('package.original_price')} <s>{money(double11Package.originalPrice)}</s></span>
+            <span className="font-bold text-chili-500 dark:text-chili-400">{t('package.deal_price')} {money(double11Package.price)}</span>
+            <span className="rounded-full bg-chili-50 px-2 py-1 text-xs font-bold text-chili-600 dark:bg-chili-500/15 dark:text-chili-400">{t('package.save')} {money(packageSavings)}</span>
+          </div>
+          <Button className="mt-4 w-full" onClick={viewPackage}><Sparkles size={17} />{t('package.promo_cta')}</Button>
         </DialogContent>
       </Dialog>
     </section>

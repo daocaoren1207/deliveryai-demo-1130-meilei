@@ -1,8 +1,12 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChefHat, ChevronRight, Clock3, Plus, ReceiptText, RotateCcw, UtensilsCrossed } from 'lucide-react'
+import { BadgeCheck, Check, ChefHat, ChevronRight, Clock3, Plus, ReceiptText, RotateCcw, Sparkles, UtensilsCrossed } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { RedemptionCode } from '@/components/RedemptionCode'
+import { double11Package } from '@/data/package'
 import { money } from '@/lib/utils'
-import type { OrderItem, OrderStage } from '@/types'
+import type { OrderItem, OrderStage, PackagePurchase } from '@/types'
 
 const stageIcons: Record<OrderStage, typeof Check> = {
   submitted: ReceiptText,
@@ -16,21 +20,53 @@ const rank: Record<OrderStage, number> = { submitted: 0, accepted: 1, cooking: 2
 interface OrderViewProps {
   items: OrderItem[]
   stage: OrderStage
+  purchase: PackagePurchase | null
   onAddMore: () => void
   onCancel: (uid: string) => void
   onCheckout: () => void
 }
 
-export function OrderView({ items, stage, onAddMore, onCancel, onCheckout }: OrderViewProps) {
+export function OrderView({ items, stage, purchase, onAddMore, onCancel, onCheckout }: OrderViewProps) {
   const { t } = useTranslation()
+  const [codeOpen, setCodeOpen] = useState(false)
   const total = items.filter((item) => item.cancelState !== 'approved').reduce((sum, item) => sum + item.price * item.quantity, 0)
 
+  // 已购买套餐时在订单页顶部展示「我的套餐」；空订单态同样展示（只买套餐未点菜也能再次查看核销码）
+  const myPackageCard = purchase ? (
+    <section className="rounded-3xl border border-amber-400/40 bg-amber-100/60 p-5 shadow-card dark:border-amber-400/25 dark:bg-amber-400/10" data-testid="my-package-card">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs font-bold text-chili-500 dark:text-chili-400"><Sparkles size={14} />{t('package.my_package')}</p>
+          <h2 className="mt-1 truncate text-lg font-extrabold text-charcoal-900 dark:text-rice-100">{t('package.name')}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-charcoal-500 dark:text-rice-300">
+            <strong className="text-chili-500 dark:text-chili-400">{money(double11Package.price)}</strong>
+            <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-charcoal-700 dark:bg-amber-400/15 dark:text-amber-400">{t('package.status_pending')}</span>
+          </p>
+        </div>
+        <Button variant="outline" onClick={() => setCodeOpen(true)}><BadgeCheck size={17} />{t('package.view_code')}</Button>
+      </div>
+    </section>
+  ) : null
+
+  const codeDialog = (
+    <Dialog open={codeOpen} onOpenChange={setCodeOpen}>
+      <DialogContent title={t('package.redemption_title')}>
+        {purchase && <div className="mt-5"><RedemptionCode purchase={purchase} /></div>}
+      </DialogContent>
+    </Dialog>
+  )
+
   if (!items.length) return (
-    <main className="mx-auto max-w-2xl px-4 py-16 text-center"><span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-chili-500 shadow-card dark:bg-charcoal-900 dark:text-chili-400"><ReceiptText size={28} /></span><h2 className="mt-5 text-2xl font-extrabold text-charcoal-900 dark:text-rice-100">{t('order.empty_title')}</h2><p className="mt-2 text-charcoal-500 dark:text-rice-300">{t('order.empty_desc')}</p><Button onClick={onAddMore} className="mt-6"><Plus size={17} />{t('order.start')}</Button></main>
+    <main className="mx-auto max-w-2xl px-4 py-10">
+      {myPackageCard && <div className="mb-8">{myPackageCard}</div>}
+      <div className="text-center"><span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-chili-500 shadow-card dark:bg-charcoal-900 dark:text-chili-400"><ReceiptText size={28} /></span><h2 className="mt-5 text-2xl font-extrabold text-charcoal-900 dark:text-rice-100">{t('order.empty_title')}</h2><p className="mt-2 text-charcoal-500 dark:text-rice-300">{t('order.empty_desc')}</p><Button onClick={onAddMore} className="mt-6"><Plus size={17} />{t('order.start')}</Button></div>
+      {codeDialog}
+    </main>
   )
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 lg:px-6 lg:py-8">
+      {myPackageCard && <div className="mb-6">{myPackageCard}</div>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-bold text-chili-500 dark:text-chili-400">{t('order.badge')}</p><h1 className="mt-1 text-3xl font-extrabold text-charcoal-900 dark:text-rice-100">{t('order.title')}</h1></div><Button variant="outline" onClick={onAddMore}><Plus size={17} />{t('order.add_more')}</Button></div>
       <div className="mt-6 grid gap-5 lg:grid-cols-5">
         <section className="rounded-3xl bg-charcoal-900 p-5 text-white shadow-card lg:col-span-2">
@@ -53,6 +89,7 @@ export function OrderView({ items, stage, onAddMore, onCancel, onCheckout }: Ord
           <Button onClick={onCheckout} className="mt-4 w-full"><ReceiptText size={17} />{t('order.checkout')}</Button>
         </section>
       </div>
+      {codeDialog}
     </main>
   )
 }
