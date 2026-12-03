@@ -1,5 +1,5 @@
 export type OrderStage = 'submitted' | 'accepted' | 'cooking' | 'served'
-export type ViewName = 'home' | 'welcome' | 'menu' | 'order' | 'checkout'
+export type ViewName = 'home' | 'welcome' | 'menu' | 'order' | 'checkout' | 'package'
 
 export interface Product {
   id: string
@@ -40,6 +40,31 @@ export interface ServiceRequest {
   status: 'waiting' | 'responded'
 }
 
+/** 套餐内的一道菜品引用，数量与菜品 id 对应 `src/data/menu.ts`。 */
+export interface PackageItem {
+  productId: string
+  quantity: number
+}
+
+/** 双11套餐静态配置。 */
+export interface PackageOffer {
+  id: string
+  nameKey: string
+  descKey: string
+  originalPrice: number
+  price: number
+  image: string
+  items: PackageItem[]
+}
+
+/** 当前桌台的套餐购买记录（仅前端内存态，刷新/重置清空）。 */
+export interface PackagePurchase {
+  packageId: string
+  table: string
+  code: string
+  purchasedAt: number
+}
+
 export interface AppState {
   view: ViewName
   table: string | null
@@ -50,6 +75,7 @@ export interface AppState {
   soldOut: string[]
   services: ServiceRequest[]
   paid: boolean
+  packagePurchase: PackagePurchase | null
   lastMessage: string
 }
 
@@ -65,5 +91,6 @@ export type AppAction =
   | { type: 'RESPOND_SERVICES' }
   | { type: 'REQUEST_CANCEL'; uid: string }
   | { type: 'PAY' }
+  | { type: 'PURCHASE_PACKAGE'; purchase: PackagePurchase }
   | { type: 'RESET' }
   | { type: 'SET_MESSAGE'; message: string }

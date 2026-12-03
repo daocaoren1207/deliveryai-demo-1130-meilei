@@ -12,6 +12,7 @@ export const initialState: AppState = {
   soldOut: ['p8'],
   services: [],
   paid: false,
+  packagePurchase: null,
   lastMessage: i18next.t('message.welcome'),
 }
 
@@ -27,7 +28,8 @@ const localeForLanguage = (lang: string) => (lang === 'en' ? 'en-US' : 'zh-CN')
 export function orderReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'BIND_TABLE':
-      return { ...state, table: action.table, view: 'welcome', lastMessage: i18next.t('message.bind_table', { table: action.table }) }
+      // 换桌清空旧桌套餐购买记录，避免旧桌核销码跟随（每桌限购一份）
+      return { ...state, table: action.table, view: 'welcome', packagePurchase: null, lastMessage: i18next.t('message.bind_table', { table: action.table }) }
     case 'SET_VIEW':
       return { ...state, view: action.view }
     case 'ADD_CART': {
@@ -88,6 +90,10 @@ export function orderReducer(state: AppState, action: AppAction): AppState {
       }
     case 'PAY':
       return { ...state, paid: true, lastMessage: i18next.t('message.paid') }
+    case 'PURCHASE_PACKAGE':
+      // 每桌限购一份：已有购买记录时幂等忽略重复 dispatch
+      if (state.packagePurchase) return state
+      return { ...state, packagePurchase: action.purchase, lastMessage: i18next.t('message.package_purchased') }
     case 'RESET':
       return { ...initialState, lastMessage: i18next.t('message.reset') }
     case 'SET_MESSAGE':

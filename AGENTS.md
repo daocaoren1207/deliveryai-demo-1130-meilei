@@ -9,9 +9,11 @@
 
 主流程视图状态机：`home → welcome → menu → order → checkout`。视图经 hash 路由与 URL 一一对应（`#/home`、`#/welcome`、`#/menu`、`#/order`、`#/checkout`），支持深链接与浏览器前进/后退；选用 hash 模式（非 History 模式）以兼容 Vite `base './'` 与 GitHub Pages 子路径部署。
 
+附加视图 `#/package`（双11套餐详情页）不改变主流程顺序：进入点餐页自动弹出套餐推销弹窗，弹窗按钮进入详情页；购买记录与核销码仅存前端内存态（`AppState.packagePurchase`），与菜品购物车/订单金额解耦，刷新或演示重置即清空。
+
 ## 技术栈
 
-React 18 · TypeScript ~5.6 · Vite 6 · Tailwind CSS 3.4 · Radix UI（Dialog）· lucide-react · class-variance-authority · i18next（中/英）· Playwright（E2E）。状态用 `useReducer` 内存态管理；ESM；路径别名 `@` → `src/`。
+React 18 · TypeScript ~5.6 · Vite 6 · Tailwind CSS 3.4 · Radix UI（Dialog）· lucide-react · class-variance-authority · qrcode.react（本地 SVG 二维码）· i18next（中/英）· Playwright（E2E）。状态用 `useReducer` 内存态管理；ESM；路径别名 `@` → `src/`。
 
 ## 目录结构
 
@@ -19,20 +21,23 @@ React 18 · TypeScript ~5.6 · Vite 6 · Tailwind CSS 3.4 · Radix UI（Dialog�
 src/
 ├── main.tsx               # 入口，挂载 React
 ├── App.tsx                # 根组件：useReducer + 视图路由 + 全局布局
-├── types.ts               # AppState / AppAction / Product / CartItem / OrderItem / ServiceRequest
+├── types.ts               # AppState / AppAction / Product / CartItem / OrderItem / ServiceRequest / Package*
 ├── i18n.ts                # i18next 初始化 + zh/en 资源
 ├── index.css              # 基础样式、老人模式、过渡、自定义 utilities
-├── state/orderReducer.ts  # 订单/购物车/服务/售罄/支付 reducer
+├── state/orderReducer.ts  # 订单/购物车/服务/售罄/支付/套餐购买 reducer
 ├── data/menu.ts           # 菜品/分类/桌台静态数据
+├── data/package.ts        # 双11套餐静态数据（原价 277 / 活动价 199 / 7 道菜品）
 ├── hooks/useElderlyMode.ts# 老人模式：localStorage + html.elderly
 ├── hooks/useTheme.ts      # 主题：localStorage + html.dark + theme-color
 ├── hooks/useViewRoute.ts  # 视图 ↔ URL hash 双向同步（含深链接/非法地址纠正）
 ├── lib/utils.ts           # cn（类名合并）、money（¥ 格式化）
-├── components/            # 页面组件（HomeView/WelcomeView/MenuView/OrderView/CheckoutView 对应各视图）；通用件在 components/ui/（button、dialog）
+├── lib/packageCode.ts     # 12 位数字核销码生成（crypto + 降级）
+├── components/            # 页面组件（HomeView/WelcomeView/MenuView/OrderView/CheckoutView/PackageView 对应各视图）；PackageView 与 OrderView 复用 RedemptionCode 核销码组件；通用件在 components/ui/（button、dialog）
 └── assets/                # hotpot/broth/beef/vegetables 图片
 e2e/super-spicy.spec.ts    # 超级辣风险提示 E2E 验收
 e2e/view-routing.spec.ts   # 视图 URL hash 路由 E2E 验收
 e2e/theme-toggle.spec.ts   # 深色主题切换/持久化/叠加 E2E 验收
+e2e/double-11-package.spec.ts # 双11套餐推销弹窗/详情购买/核销码 E2E 验收
 index.html                 # 入口，含初始化语言与主题的内联脚本
 tailwind.config.js         # 自定义色板；vite.config.ts 配 base './' 与 @ 别名
 playwright.config.ts       # E2E 配置

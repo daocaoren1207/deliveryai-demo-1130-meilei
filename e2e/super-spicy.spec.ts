@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 
+/** 关闭点餐页自动弹出的双11套餐推销弹窗，避免模态遮罩拦截后续点击。 */
+async function dismissPromo(page: Page) {
+  const promo = page.getByRole('dialog', { name: /双11限时套餐|Double 11/ })
+  await expect(promo).toBeVisible()
+  await promo.getByRole('button', { name: /关闭|Close/ }).click()
+  await expect(promo).not.toBeVisible()
+}
+
 /** Navigate from app start to the menu view and open a broth product spec dialog. */
 async function goToBrothSpec(page: Page, productIndex = 0) {
   await page.goto('/')
@@ -7,6 +15,8 @@ async function goToBrothSpec(page: Page, productIndex = 0) {
   await page.getByRole('button', { name: /A08/ }).first().click()
   // Welcome page - enter menu
   await page.getByRole('button', { name: /进入点餐|Enter/ }).click()
+  // Dismiss the Double 11 promo dialog opened on menu mount
+  await dismissPromo(page)
   // Switch to broth category
   await page.getByRole('button', { name: '锅底' }).click()
   // Open the broth product spec dialog
@@ -91,9 +101,9 @@ test.describe('超级辣锅底选项 - E2E 验收测试', () => {
     await page.getByRole('button', { name: '超级辣' }).click()
     await expect(page.getByText('风险提示')).toBeVisible()
     // Click the risk warning overlay (last data-state=open overlay = risk warning's overlay)
-    // Use force:true to bypass actionability checks since overlay intercepts events by design
+    // 普通 click 会等待 350ms rise 动画结束（元素稳定）后再点击，避免动画期间误触关闭底层弹窗
     const overlay = page.locator('[data-state="open"][aria-hidden="true"]').last()
-    await overlay.click({ force: true, position: { x: 5, y: 5 } })
+    await overlay.click({ position: { x: 5, y: 5 } })
     // Dialog closed
     await expect(page.getByText('风险提示')).not.toBeVisible()
     // 微辣 still selected, 超级辣 not selected
